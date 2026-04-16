@@ -1,0 +1,117 @@
+{
+  "name": "claude-hopper",
+  "displayName": "ClaudeHopper",
+  "description": "Easily bouncing edits back into your coding session.",
+  "version": "0.1.0",
+  "publisher": "TheHumanRace",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/humanrace-ai/claude-hopper"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "claude",
+    "notepad",
+    "snippets",
+    "scratchpad",
+    "terminal",
+    "hopper"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "claudeHopper",
+          "title": "ClaudeHopper",
+          "icon": "media/hopper.svg"
+        }
+      ]
+    },
+    "views": {
+      "claudeHopper": [
+        {
+          "type": "webview",
+          "id": "claudeHopper.panel",
+          "name": "Hopper",
+          "contextualTitle": "ClaudeHopper"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "claudeHopper.insertAsFile",
+        "title": "ClaudeHopper: Hop Current Pad as File"
+      },
+      {
+        "command": "claudeHopper.insertAsText",
+        "title": "ClaudeHopper: Hop Current Pad as Text"
+      },
+      {
+        "command": "claudeHopper.cleanupNotes",
+        "title": "ClaudeHopper: Clean Up Temp Notes"
+      },
+      {
+        "command": "claudeHopper.focus",
+        "title": "ClaudeHopper: Focus Panel"
+      }
+    ],
+    "configuration": {
+      "title": "ClaudeHopper",
+      "properties": {
+        "claudeHopper.noteTTL": {
+          "type": "number",
+          "default": 3600,
+          "description": "Seconds before temp note files are cleaned up"
+        },
+        "claudeHopper.noteDir": {
+          "type": "string",
+          "default": "/tmp/claude-hopper/notes",
+          "description": "Directory for temp note file storage"
+        },
+        "claudeHopper.fileThreshold": {
+          "type": "number",
+          "default": 500,
+          "description": "Hop as file when content is longer than this many characters; otherwise hop as text"
+        },
+        "claudeHopper.defaultInsertMode": {
+          "type": "string",
+          "enum": ["auto", "file", "text"],
+          "default": "auto",
+          "description": "Default hop mode for the Insert button. 'auto' uses fileThreshold."
+        },
+        "claudeHopper.fileExtension": {
+          "type": "string",
+          "default": "md",
+          "description": "File extension used when hopping as file"
+        },
+        "claudeHopper.sendNewline": {
+          "type": "boolean",
+          "default": false,
+          "description": "Append a newline after hopping (submits immediately in most REPLs)"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "package": "vsce package",
+    "vscode:prepublish": "npm run compile"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.3.3",
+    "@vscode/vsce": "^2.22.0"
+  }
+}
