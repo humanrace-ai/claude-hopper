@@ -2,7 +2,7 @@
   "name": "claude-hopper",
   "displayName": "ClaudeHopper",
   "description": "Easily bouncing edits back into your coding session.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "TheHumanRace",
   "license": "MIT",
   "repository": {

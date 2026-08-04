@@ -49,18 +49,45 @@ export class HopperViewProvider implements vscode.WebviewViewProvider {
             await this.context.globalState.update(DRAFT_KEY, msg.content ?? '');
             return;
           case 'saveSnippet': {
-            const created = await this.snippets.save(msg.label ?? '', msg.body ?? '');
+            const body = msg.body ?? '';
+            if (!body) return;
+            // Native input box: webview prompt()/confirm() are no-ops in VS Code's
+            // sandboxed iframe, so all label/confirm prompting happens host-side.
+            const label = await vscode.window.showInputBox({
+              prompt: 'Snippet label',
+              placeHolder: 'Leave blank to auto-label from the text',
+              value: '',
+            });
+            if (label === undefined) return; // cancelled
+            const created = await this.snippets.save(label, body);
             this.postMessage({ type: 'snippets', snippets: this.snippets.list(), saved: created.id });
             return;
           }
-          case 'deleteSnippet':
+          case 'deleteSnippet': {
+            const target = this.snippets.list().find((s) => s.id === msg.id);
+            if (!target) return;
+            const pick = await vscode.window.showWarningMessage(
+              `Delete snippet "${target.label}"?`,
+              { modal: true },
+              'Delete'
+            );
+            if (pick !== 'Delete') return;
             await this.snippets.remove(msg.id);
             this.postMessage({ type: 'snippets', snippets: this.snippets.list() });
             return;
-          case 'renameSnippet':
-            await this.snippets.rename(msg.id, msg.label ?? '');
+          }
+          case 'renameSnippet': {
+            const target = this.snippets.list().find((s) => s.id === msg.id);
+            if (!target) return;
+            const label = await vscode.window.showInputBox({
+              prompt: 'Rename snippet',
+              value: target.label,
+            });
+            if (label === undefined) return; // cancelled
+            await this.snippets.rename(msg.id, label.trim() || target.label);
             this.postMessage({ type: 'snippets', snippets: this.snippets.list() });
             return;
+          }
         }
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : String(err);
@@ -263,9 +290,8 @@ export class HopperViewProvider implements vscode.WebviewViewProvider {
 
     saveBtn.addEventListener('click', () => {
       if (!pad.value) return;
-      const label = prompt('Snippet label (leave blank to auto-label):', '');
-      if (label === null) return;
-      vscode.postMessage({ type: 'saveSnippet', label, body: pad.value });
+      // Label is collected host-side via showInputBox (webview modals are blocked).
+      vscode.postMessage({ type: 'saveSnippet', body: pad.value });
     });
 
     clearBtn.addEventListener('click', () => {
@@ -313,9 +339,7 @@ export class HopperViewProvider implements vscode.WebviewViewProvider {
         renameBtn.title = 'Rename';
         renameBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const next = prompt('Rename snippet:', s.label);
-          if (next === null) return;
-          vscode.postMessage({ type: 'renameSnippet', id: s.id, label: next });
+          vscode.postMessage({ type: 'renameSnippet', id: s.id });
         });
 
         const delBtn = document.createElement('button');
@@ -324,7 +348,6 @@ export class HopperViewProvider implements vscode.WebviewViewProvider {
         delBtn.title = 'Delete';
         delBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          if (!confirm('Delete snippet "' + s.label + '"?')) return;
           vscode.postMessage({ type: 'deleteSnippet', id: s.id });
         });
 
