@@ -1,0 +1,50 @@
+name: Publish Extension
+
+# Release flow (see RELEASING.md):
+#   1. bump "version" in package.json, commit
+#   2. git tag vX.Y.Z && git push origin main --tags
+# Pushing the tag runs this workflow, which builds and publishes to the
+# VS Code Marketplace (and Open VSX, if OVSX_PAT is configured).
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - run: npm ci
+
+      # Guard: the git tag must match package.json version, so a mistaken
+      # tag can never publish the wrong version.
+      - name: Verify tag matches package.json version
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          PKG="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "$PKG" ]; then
+            echo "::error::Tag $TAG does not match package.json version $PKG"
+            exit 1
+          fi
+
+      # vsce runs the vscode:prepublish script (npm run compile) automatically.
+      - name: Publish to VS Code Marketplace
+        run: npx vsce publish -p "$VSCE_PAT"
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+
+      # Optional second registry for Cursor / Windsurf / VSCodium users.
+      # Only runs if you've added an OVSX_PAT secret; otherwise skipped.
+      - name: Publish to Open VSX
+        if: ${{ env.OVSX_PAT != '' }}
+        run: npx ovsx publish -p "$OVSX_PAT"
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
